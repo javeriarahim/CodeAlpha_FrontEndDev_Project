@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Responsive Image Gallery</title>
+    <style>
+        /*
+         * CORE GALLERY STYLES & TRANSITIONS
+         */
+        :root {
+            --primary-color: #007bff;
+            --background-color: #f4f4f9;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: var(--background-color);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+
+        /* Filter Buttons Styling */
+        .filters {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .filters button {
+            background-color: #fff;
+            border: 1px solid #ddd;
+            padding: 10px 15px;
+            margin: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .filters button:hover, .filters button.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+            transform: translateY(-2px);
+        }
+        
+        /* Thumbnail Grid Layout (CSS Grid) */
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* Default 4 columns */
+            gap: 15px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .image-item {
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            transition: opacity 0.4s ease; /* For filtering effect */
+        }
+        
+        .image-item.hidden {
+            display: none !important;
+        }
+
+        .image-item img {
+            width: 100%;
+            height: 250px; /* Fixed height for consistent grid look */
+            object-fit: cover;
+            display: block;
+            /* Hover Effect and Smooth Transition */
+            transition: transform 0.4s ease, filter 0.3s ease;
+        }
+
+        .image-item:hover img {
+            transform: scale(1.05);
+            filter: brightness(0.9);
+        }
+
+        /*
+         * LIGHTBOX STYLES
+         */
+        .lightbox-modal {
+            display: none; /* Hidden by default */
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.9); /* Black w/ opacity */
+            
+            /* Center content using Flexbox */
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .lightbox-modal.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        #lightbox-image {
+            max-width: 85%;
+            max-height: 85vh;
+            display: block;
+            margin: auto;
+        }
+
+        /* Close Button */
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 35px;
+            color: #f1f1f1;
+            font-size: 40px;
+            font-weight: bold;
+            transition: 0.3s;
+            cursor: pointer;
+        }
+
+        .close-btn:hover,
+        .close-btn:focus {
+            color: #bbb;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        /* Next/Prev Buttons */
+        .nav-btn {
+            cursor: pointer;
+            position: absolute;
+            top: 50%;
+            width: auto;
+            padding: 16px;
+            margin-top: -22px;
+            color: white;
+            font-weight: bold;
+            font-size: 20px;
+            transition: 0.6s ease;
+            border-radius: 0 3px 3px 0;
+            user-select: none;
+            background-color: rgba(0, 0, 0, 0.5);
+            border: none;
+        }
+
+        .next-btn {
+            right: 0;
+            border-radius: 3px 0 0 3px;
+        }
+
+        .prev-btn {
+            left: 0;
+            border-radius: 0 3px 3px 0;
+        }
+        
+        .nav-btn:hover {
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+
+        /*
+         * RESPONSIVE DESIGN (Media Queries)
+         */
+        @media (max-width: 1024px) {
+            .image-grid {
+                grid-template-columns: repeat(3, 1fr); /* 3 columns on tablets */
+            }
+        }
+
+        @media (max-width: 768px) {
+            .image-grid {
+                grid-template-columns: repeat(2, 1fr); /* 2 columns on small tablets */
+            }
+        }
+
+        @media (max-width: 480px) {
+            .image-grid {
+                grid-template-columns: 1fr; /* 1 column on phones */
+                gap: 10px;
+            }
+            .nav-btn {
+                font-size: 16px;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>✨ Interactive Image Gallery</h1>
+
+    <div class="filters">
+        <button data-filter="all" class="active">All Images</button>
+        <button data-filter="nature">Nature</button>
+        <button data-filter="city">Cityscapes</button>
+        <button data-filter="abstract">Abstract</button>
+    </div>
+
+    <div class="image-grid" id="imageGrid">
+        <div class="image-item" data-category="nature"><img src="https://picsum.photos/id/1018/600/400" alt="Nature 1"></div>
+        <div class="image-item" data-category="city"><img src="https://picsum.photos/id/1036/600/400" alt="City 1"></div>
+        <div class="image-item" data-category="abstract"><img src="https://picsum.photos/id/1033/600/400" alt="Abstract 1"></div>
+        <div class="image-item" data-category="nature"><img src="https://picsum.photos/id/1040/600/400" alt="Nature 2"></div>
+        <div class="image-item" data-category="city"><img src="https://picsum.photos/id/1048/600/400" alt="City 2"></div>
+        <div class="image-item" data-category="abstract"><img src="https://picsum.photos/id/1051/600/400" alt="Abstract 2"></div>
+        <div class="image-item" data-category="nature"><img src="https://picsum.photos/id/1069/600/400" alt="Nature 3"></div>
+        <div class="image-item" data-category="city"><img src="https://picsum.photos/id/1080/600/400" alt="City 3"></div>
+    </div>
+
+    <div id="lightbox" class="lightbox-modal">
+        <span class="close-btn">&times;</span>
+        <button class="nav-btn prev-btn" id="prevBtn">Prev</button>
+        <img id="lightbox-image" src="" alt="Full-size image">
+        <button class="nav-btn next-btn" id="nextBtn">Next</button>
+    </div>
+
+    <script>
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImage = document.getElementById('lightbox-image');
+        const closeBtn = document.querySelector('.close-btn');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const imageGrid = document.getElementById('imageGrid');
+        
+        // Collect all images in the grid
+        let allImages = Array.from(imageGrid.querySelectorAll('.image-item img'));
+        let currentImageIndex = 0;
+
+        /**
+         * Lightbox Functions
+         */
+
+        function openLightbox(index) {
+            currentImageIndex = index;
+            const img = allImages[currentImageIndex];
+            lightboxImage.src = img.src;
+            lightboxImage.alt = img.alt;
+            lightbox.classList.add('active');
+        }
+
+        function closeLightbox() {
+            lightbox.classList.remove('active');
+        }
+
+        function navigate(direction) {
+            // Filter images currently visible in the grid (for navigation coherence)
+            const visibleImages = allImages.filter(img => img.closest('.image-item').style.display !== 'none');
+            
+            if (visibleImages.length === 0) return;
+
+            // Find the index of the current image within the visible set
+            let currentVisibleIndex = visibleImages.findIndex(img => img.src === lightboxImage.src);
+
+            let newIndex = currentVisibleIndex + direction;
+
+            // Handle looping
+            if (newIndex < 0) {
+                newIndex = visibleImages.length - 1;
+            } else if (newIndex >= visibleImages.length) {
+                newIndex = 0;
+            }
+
+            const newImg = visibleImages[newIndex];
+            lightboxImage.src = newImg.src;
+            lightboxImage.alt = newImg.alt;
+        }
+        
+        /**
+         * Event Listeners
+         */
+
+        // 1. Thumbnail Click Handler
+        imageGrid.addEventListener('click', (e) => {
+            const target = e.target;
+            if (target.tagName === 'IMG') {
+                // Find the index of the clicked image among ALL images (needed for index tracking)
+                const index = allImages.findIndex(img => img === target);
+                
+                // If the image is visible, open the lightbox
+                if(target.closest('.image-item').style.display !== 'none') {
+                    openLightbox(index);
+                }
+            }
+        });
+
+        // 2. Lightbox Controls
+        closeBtn.addEventListener('click', closeLightbox);
+        prevBtn.addEventListener('click', () => navigate(-1));
+        nextBtn.addEventListener('click', () => navigate(1));
+
+        // 3. Keyboard Controls (ESC to close, Arrow keys for navigation)
+        document.addEventListener('keydown', (e) => {
+            if (lightbox.classList.contains('active')) {
+                if (e.key === 'Escape') {
+                    closeLightbox();
+                } else if (e.key === 'ArrowLeft') {
+                    navigate(-1);
+                } else if (e.key === 'ArrowRight') {
+                    navigate(1);
+                }
+            }
+        });
+
+        // 4. Image Filtering (Bonus)
+        const filterButtons = document.querySelectorAll('.filters button');
+        const imageItems = document.querySelectorAll('.image-item');
+
+        filterButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const filter = button.getAttribute('data-filter');
+                
+                // Update active button state
+                filterButtons.forEach(btn => btn.classList.remove('active'));
+                button.classList.add('active');
+
+                imageItems.forEach(item => {
+                    const category = item.getAttribute('data-category');
+                    
+                    if (filter === 'all' || category === filter) {
+                        item.style.display = 'block'; // Show the item
+                    } else {
+                        item.style.display = 'none'; // Hide the item
+                    }
+                });
+            });
+        });
+
+    </script>
+</body>
+</html>
